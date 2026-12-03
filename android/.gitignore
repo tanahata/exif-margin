@@ -1,8 +1,6 @@
-gradle-wrapper.jar
+# Track the Gradle Wrapper for reproducible checkout builds.
 /.gradle
 /captures/
-/gradlew
-/gradlew.bat
 /local.properties
 GeneratedPluginRegistrant.java
 .cxx/
