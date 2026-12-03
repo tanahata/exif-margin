@@ -17,23 +17,49 @@ void main() {
     expect(kPublicTextOnly, isTrue);
   });
 
-  test('公開版の同梱CSV・初回生成CSVはヘッダーのみ', () {
-    for (final camera in [true, false]) {
-      final path = camera
-          ? 'assets/config/cameras.csv'
-          : 'assets/config/lenses.csv';
-      final bundled = File(path).readAsStringSync();
-      final generated = camera
-          ? GearConfiguration.cameraSample
-          : GearConfiguration.lensSample;
-      for (final csv in [bundled, generated]) {
+  test('公開版の初回生成CSVは同梱原稿と一致し、登録行はない', () async {
+    final folder = await Directory.systemTemp.createTemp('empty-gear-');
+    try {
+      final configuration = await GearConfiguration.load(folder);
+      expect(configuration.warning, isNull);
+      for (final name in ['cameras.csv', 'lenses.csv']) {
+        final bundled = File('assets/config/$name').readAsStringSync();
+        final generated = File('${folder.path}/$name').readAsStringSync();
+        expect(generated, bundled);
         expect(
-          csv.split(RegExp(r'\r?\n')).where((line) => line.trim().isNotEmpty),
+          bundled.split(RegExp(r'\r?\n')).where((line) => line.trim().isNotEmpty),
           hasLength(1),
-          reason: '公開用の初期CSVに登録行を追加しない: $path',
         );
-        expect(GearDictionary.parse(csv, camera: camera), isEmpty);
+        expect(GearDictionary.parse(generated, camera: name == 'cameras.csv'),
+            isEmpty);
       }
+    } finally {
+      await folder.delete(recursive: true);
+    }
+  });
+
+  test('既存の旧形式CSVは読み込み、上書きしない', () async {
+    final folder = await Directory.systemTemp.createTemp('legacy-gear-');
+    try {
+      const cameras =
+          'exif_make,exif_model,display_name,short_name,device_type,'
+          'maker_logo,model_logo,maker_logo_scale,model_logo_scale\n'
+          'Example,Model,Example Camera,Example,interchangeable,,,1,1\n';
+      const lenses =
+          'exif_make,exif_model,display_name,short_name\n'
+          'ExampleLens,Lens,Example Lens,Lens\n';
+      final cameraFile = File('${folder.path}/cameras.csv');
+      final lensFile = File('${folder.path}/lenses.csv');
+      await cameraFile.writeAsString(cameras);
+      await lensFile.writeAsString(lenses);
+      final configuration = await GearConfiguration.load(folder);
+      expect(configuration.warning, isNull);
+      expect(configuration.dictionary.cameras, hasLength(1));
+      expect(configuration.dictionary.lenses, hasLength(1));
+      expect(await cameraFile.readAsString(), cameras);
+      expect(await lensFile.readAsString(), lenses);
+    } finally {
+      await folder.delete(recursive: true);
     }
   });
 

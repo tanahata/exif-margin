@@ -42,6 +42,49 @@ class KeyboardTestPlatform extends AndroidPlatform {
 }
 
 void main() {
+  testWidgets('不正な設定は保持し写真処理を使える状態にする', (tester) async {
+    final root = Directory.systemTemp.createTempSync('invalid-preferences-');
+    addTearDown(() => root.delete(recursive: true));
+    final prefs = File('${root.path}/files/android-preferences.json');
+    prefs.parent.createSync(recursive: true);
+    prefs.writeAsStringSync('broken');
+    await tester.pumpWidget(
+      MaterialApp(home: AndroidFramePage(platform: KeyboardTestPlatform(root))),
+    );
+    final choose = find.widgetWithText(FilledButton, '写真を選択');
+    for (var i = 0; i < 150; i++) {
+      if (tester.widget<FilledButton>(choose).onPressed != null) break;
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    expect(tester.widget<FilledButton>(choose).onPressed, isNotNull);
+    await tester.tap(choose);
+    await tester.pump();
+    final share = find.widgetWithText(OutlinedButton, '共有');
+    for (var i = 0; i < 150; i++) {
+      if (tester.widget<OutlinedButton>(share).onPressed != null) break;
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    expect(tester.widget<OutlinedButton>(share).onPressed, isNotNull);
+    expect(Directory('${root.path}/cache/imports').existsSync(), isTrue);
+    expect(Directory('${root.path}/cache/exports').existsSync(), isTrue);
+    expect(find.text('記憶した設定を読み込めません。元のファイルは保持します。'), findsOneWidget);
+    final margins = find.widgetWithText(ListTile, '余白');
+    await tester.scrollUntilVisible(margins, 100, scrollable: find.byType(Scrollable).first);
+    expect(tester.widget<ListTile>(margins).onTap, isNull);
+    final sizes = find.widgetWithText(ListTile, '文字サイズ');
+    await tester.scrollUntilVisible(sizes, 100, scrollable: find.byType(Scrollable).first);
+    expect(tester.widget<ListTile>(sizes).onTap, isNull);
+    expect(prefs.readAsStringSync(), 'broken');
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('設定行は横幅を使い、拡大表示では項目名を上に置く', (tester) async {
     final root = Directory.systemTemp.createTempSync('photo-frame-layout-');
     addTearDown(() => root.delete(recursive: true));

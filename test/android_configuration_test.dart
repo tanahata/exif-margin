@@ -4,7 +4,6 @@ import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:photo_frame/src/android/configuration_import.dart';
 import 'package:photo_frame/src/display_settings.dart';
-import 'package:photo_frame/src/gear_dictionary.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -15,11 +14,14 @@ void main() {
   tearDown(() async {
     await root.delete(recursive: true);
   });
-  // Synthetic import data; production defaults contain headers only.
-  final sampleCameraCsv =
-      '${GearConfiguration.cameraSample}Example,Model,Example Camera,Example,interchangeable,,,1,1\n';
-  final sampleLensCsv =
-      '${GearConfiguration.lensSample}ExampleLens,Lens,Example Lens,Lens\n';
+  // Legacy synthetic import data; production defaults are bundled assets.
+  const sampleCameraCsv =
+      'exif_make,exif_model,display_name,short_name,device_type,'
+      'maker_logo,model_logo,maker_logo_scale,model_logo_scale\n'
+      'Example,Model,Example Camera,Example,interchangeable,,,1,1\n';
+  const sampleLensCsv =
+      'exif_make,exif_model,display_name,short_name\n'
+      'ExampleLens,Lens,Example Lens,Lens\n';
   Archive valid({String prefix = ''}) => Archive()
     ..add(ArchiveFile.string('${prefix}cameras.csv', sampleCameraCsv))
     ..add(ArchiveFile.string('${prefix}lenses.csv', sampleLensCsv))
