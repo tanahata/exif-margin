@@ -60,6 +60,17 @@ void main() {
       await tester.pump();
     }
     expect(tester.widget<FilledButton>(choose).onPressed, isNotNull);
+    await tester.tap(choose);
+    await tester.pump();
+    final share = find.widgetWithText(OutlinedButton, '共有');
+    for (var i = 0; i < 150; i++) {
+      if (tester.widget<OutlinedButton>(share).onPressed != null) break;
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    expect(tester.widget<OutlinedButton>(share).onPressed, isNotNull);
     expect(Directory('${root.path}/cache/imports').existsSync(), isTrue);
     expect(Directory('${root.path}/cache/exports').existsSync(), isTrue);
     expect(find.text('記憶した設定を読み込めません。元のファイルは保持します。'), findsOneWidget);
