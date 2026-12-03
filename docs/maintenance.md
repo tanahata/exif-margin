@@ -63,7 +63,7 @@ Androidの設定・入力Widgetは表示専用。状態・ファイル保存・�
 ## 公開用スナップショットと配布物の対応
 
 - 初回公開用の独立Git履歴は、直前の検証済みソースから**公開してよいファイルだけ**を登録する。旧Private開発リポジトリの`.git/`、内部Release下書き`docs/release-v0.1.0-draft.md`、個人用ロゴ・写真・機材辞書、鍵・パスワード、ローカルパスを持ち込まない。Privateリポジトリの`main`から再生成しない。
-- `android/.gitignore`はFlutterテンプレート由来で`gradlew`・`gradlew.bat`・`gradle-wrapper.jar`を除外する。**2026-11-17の公開候補v4ではこれら3ファイルを明示的にGit登録した**。次の独立スナップショット作成時も`git ls-files`で3件が追跡されていることを確認する。通常の`git add -A`だけでは脱落し得るため、Gradle wrapperの不要削除と誤判定しない。
+- `android/gradlew`・`android/gradlew.bat`・`android/gradle/wrapper/gradle-wrapper.jar`はGit追跡する。2026-11-17の公開候補v4では強制登録していたが、2026-12-03に`android/.gitignore`の該当除外を解除した。独立スナップショット作成時も`git ls-files`で3件が追跡されていることを確認し、不要な生成物と誤判定しない。
 - 公開直前の`README.md`と`AGENTS.md`を最終ソースに合わせる。内部Release下書きは**本文を手動転記するための資料**であり、公開ソースには入れない。公開用Gitの`main`と`v0.1.0`タグが同じ初期ソースに対応することを確認する。
 - 配布APKとMac ZIPは、ソースGitコミット・アプリの実バージョン／ビルド番号・署名方式／証明書・バイト長・SHA-256を各ファイルごとに記録する。Flutterの`pubspec.yaml`内の既定ビルド番号が実配布候補と異なる場合、明示したビルド時指定の記録を残す。記録不明の過去APK/ZIPについて、厳密に再現一致したと断定しない。
 - macOSはDeveloper ID署名・公証なしのad-hoc ZIP、Androidは専用release鍵で署名したAPKをGitHub Releasesのみで配布。Play審査・AAB・独自更新基盤は不要。最終ZIPのダウンロード後Gatekeeper初回起動と、APKの更新時署名互換性を確認する。ユーザー設定・既存写真を変更しない。
