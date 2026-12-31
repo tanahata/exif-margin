@@ -68,6 +68,7 @@ class _AndroidFramePageState extends State<AndroidFramePage>
   File? _pixels, _original;
   EditorPreferences? _preferences;
   bool _preferencesLoaded = false;
+  String? _preferencesWarning;
   FrameMargins get _margins => _preferences?.margins ?? editorDefaultMargins;
   DisplaySettings get _display =>
       (_preferences?.sizes ?? const CaptionSizes()).applyTo(_config!.settings);
@@ -119,9 +120,14 @@ class _AndroidFramePageState extends State<AndroidFramePage>
       _preferences = EditorPreferences(
         File(p.join(paths['files']!, 'android-preferences.json')),
       );
-      await _preferences!.load();
-      _session.mode = _preferences!.outputMode;
-      _preferencesLoaded = true;
+      try {
+        await _preferences!.load();
+        _session.mode = _preferences!.outputMode;
+        _preferencesLoaded = true;
+      } catch (_) {
+        // Preserve unreadable preferences, but keep photo processing available.
+        _preferencesWarning = '記憶した設定を読み込めません。元のファイルは保持します。';
+      }
       _logos = LogoStore(Directory(p.join(_config!.folder.path, 'logos')));
       // Only expired files from previous sessions are removed; never current shares.
       final cutoff = DateTime.now().subtract(const Duration(days: 1));
@@ -497,7 +503,7 @@ class _AndroidFramePageState extends State<AndroidFramePage>
   Widget _settings() => AndroidSettingsPanel(
     busy: _busy,
     hasConfiguration: _config != null,
-    hasPreferences: _preferences != null,
+    hasPreferences: _preferencesLoaded,
     hasPhoto: _photo != null,
     showLogoOption: !kPublicTextOnly,
     showMetadata: _session.showMetadata,
@@ -713,6 +719,8 @@ class _AndroidFramePageState extends State<AndroidFramePage>
                   ? const SizedBox.shrink()
                   : Text(_status, key: const ValueKey('android_status')),
             ),
+            if (_preferencesWarning != null)
+              Text(_preferencesWarning!),
             if (_savedUri != null)
               Align(
                 alignment: Alignment.centerLeft,
@@ -741,11 +749,16 @@ class _AndroidFramePageState extends State<AndroidFramePage>
                 _session.resetEdits();
                 _syncFields();
               }),
-              onRemember: () => _change(() async {
-                _preferences!.remember(_session.original!, _session.metadata!);
-                await _preferences!.save();
-                _status = '機材名を記憶しました。';
-              }),
+              onRemember: !_preferencesLoaded
+                  ? null
+                  : () => _change(() async {
+                      _preferences!.remember(
+                        _session.original!,
+                        _session.metadata!,
+                      );
+                      await _preferences!.save();
+                      _status = '機材名を記憶しました。';
+                    }),
             ),
           ],
         ),

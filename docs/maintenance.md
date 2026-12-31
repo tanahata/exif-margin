@@ -43,8 +43,10 @@ Androidの設定・入力Widgetは表示専用。状態・ファイル保存・�
 
 - 公開版のMac／Androidの保存処理は`renderExport()`を使用し、HQ品質95／SNS品質90・双方4:2:0とする。`frame.dart`の`renderJpeg()`は旧来の簡易画像処理／テスト用の別関数で品質98・4:4:4のまま残る。**保存処理を`renderJpeg()`へ切り替えない**。削除する場合は呼び出し元テストを先に整理し、書き出し回帰を実行する。
 - 公開版でも`logo_store.dart`と`flutter_svg`は現在のコードから参照される。公開用にロゴ画像を同梱しない方針と、実装の依存関係を削除してよいかは別問題。一括削除はしない。
-- 空の初期辞書には2つの入口がある。Macの初回生成用`GearConfiguration.cameraSample`／`lensSample`と、Androidに同梱する`assets/config/cameras.csv`／`lenses.csv`は**ヘッダー列の数が現時点では異なる**（Macはカメラ9列／レンズ4列、同梱CSVはカメラ13列／レンズ5列）。いずれもヘッダーのみで、パーサーは任意列を許容する。今後どちらかの初期辞書に登録行や個人情報を戻さない。両入口の空状態を`test/public_edition_test.dart`で確認する。列の統一は既存辞書互換性を確認してから別途判断する。
+- 公開版の空の初期辞書の正本は `assets/config/cameras.csv`／`lenses.csv`。Macの初回生成とAndroidの同梱設定は同じ原稿を使用する。既存CSVは移行・上書きしない。`test/public_edition_test.dart`で初回生成と原稿の一致、登録行なし、旧9列／4列CSVの読み込み・保持を確認する。2026-12-03時点ではコード変更と試験追加を実施、Flutter実行は未確認。
 - ビルド番号は`pubspec.yaml`の既定値と、ビルド時指定・最終APK/ZIP表示を混同しない。初回公開時は両OSの候補をそれぞれソースコミット、実際のビルド番号、署名、SHA-256で照合する。
+
+- Androidの記憶設定JSONを読み込めない場合、元ファイルを保持し、余白・文字サイズ・機材名・出力サイズの永続化操作を無効にする。キャッシュ準備と通常の写真処理は継続する。回帰試験を `test/android_keyboard_test.dart` に追加（Flutter実行は未確認）。
 
 ## SDK・依存関係の整合
 

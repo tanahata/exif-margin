@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:csv/csv.dart';
+import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
 import 'photo_metadata.dart';
@@ -244,23 +245,30 @@ class GearConfiguration {
   static Future<GearConfiguration> load(Directory folder) async {
     await folder.create(recursive: true);
     await Directory(p.join(folder.path, 'logos')).create();
-    Future<void> createMissing(String name, String contents) async {
+    Future<void> createMissing(
+      String name,
+      Future<String> Function() contents,
+    ) async {
       final file = File(p.join(folder.path, name));
       if (await FileSystemEntity.type(file.path, followLinks: false) !=
           FileSystemEntityType.notFound) {
         return;
       }
+      // Resolve the bundled default before creating the file. Existing
+      // dictionaries are never read from the bundle or overwritten.
+      final value = await contents();
       try {
         await file.create(exclusive: true);
-        await file.writeAsString(contents, flush: true);
+        await file.writeAsString(value, flush: true);
       } on PathExistsException {
         // Another instance created it; never replace it.
       }
     }
 
-    await createMissing('cameras.csv', cameraSample);
-    await createMissing('lenses.csv', lensSample);
-    await createMissing('settings.json', DisplaySettings.sample);
+    for (final name in ['cameras.csv', 'lenses.csv']) {
+      await createMissing(name, () => rootBundle.loadString('assets/config/$name'));
+    }
+    await createMissing('settings.json', () async => DisplaySettings.sample);
     final warnings = <String>[];
     Future<List<GearEntry>> read(String name, bool camera) async {
       try {
@@ -292,7 +300,4 @@ class GearConfiguration {
     );
   }
 
-  static const cameraSample =
-      'exif_make,exif_model,display_name,short_name,device_type,maker_logo,model_logo,maker_logo_scale,model_logo_scale\n';
-  static const lensSample = 'exif_make,exif_model,display_name,short_name\n';
 }

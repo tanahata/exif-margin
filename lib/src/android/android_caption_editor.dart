@@ -21,7 +21,7 @@ class AndroidCaptionEditor extends StatelessWidget {
   final bool useDisplayNames;
   final VoidCallback onEditChanged;
   final VoidCallback onReset;
-  final VoidCallback onRemember;
+  final VoidCallback? onRemember;
 
   Widget _editor(String key) => Padding(
     padding: const EdgeInsets.only(top: 12),

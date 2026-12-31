@@ -7,6 +7,13 @@ import 'package:photo_frame/src/frame.dart';
 import 'package:photo_frame/src/gear_dictionary.dart';
 import 'package:photo_frame/src/photo_metadata.dart';
 
+// Keep these fixtures in the legacy formats this suite verifies. The
+// current bundled CSVs are checked separately in public_edition_test.dart.
+const _legacyCameraHeader =
+    'exif_make,exif_model,display_name,short_name,device_type,'
+    'maker_logo,model_logo,maker_logo_scale,model_logo_scale\n';
+const _legacyLensHeader = 'exif_make,exif_model,display_name,short_name\n';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
@@ -52,7 +59,7 @@ void main() {
     );
     final dictionary = GearDictionary(
       cameras: GearDictionary.parse(
-        '${GearConfiguration.cameraSample}Example,Sample,Example Camera,Example,smartphone,,,1,1\n',
+        '${_legacyCameraHeader}Example,Sample,Example Camera,Example,smartphone,,,1,1\n',
         camera: true,
       ),
     );
@@ -169,7 +176,7 @@ void main() {
 
   test('メーカー不明のレンズは一意の完全一致だけを使う', () {
     final entries = GearDictionary.parse(
-      '${GearConfiguration.lensSample}ExampleMaker,Zoom Model,Example Zoom,Zoom\n',
+      '${_legacyLensHeader}ExampleMaker,Zoom Model,Example Zoom,Zoom\n',
       camera: false,
     );
     const raw = PhotoMetadata(lensModel: 'Zoom Model');
@@ -196,14 +203,14 @@ void main() {
       throwsFormatException,
     );
     final duplicate =
-        '${GearConfiguration.cameraSample}Example,Model,First,,compact,,,1,1\n'
+        '${_legacyCameraHeader}Example,Model,First,,compact,,,1,1\n'
         'example, model ,Second,,compact,,,1,1\n';
     expect(
       () => GearDictionary.parse(duplicate, camera: true),
       throwsFormatException,
     );
     final invalid =
-        '${GearConfiguration.cameraSample}Example,Model,Example,,invalid,,,1,1\n';
+        '${_legacyCameraHeader}Example,Model,Example,,invalid,,,1,1\n';
     expect(
       () => GearDictionary.parse(invalid, camera: true),
       throwsFormatException,
@@ -219,7 +226,7 @@ void main() {
       expect(first.dictionary.lenses, isEmpty);
       final file = File('${folder.path}/cameras.csv');
       final custom =
-          '${GearConfiguration.cameraSample}Example,Model,Custom Camera,Custom,compact,,,1,1\n';
+          '${_legacyCameraHeader}Example,Model,Custom Camera,Custom,compact,,,1,1\n';
       await file.writeAsString(custom);
       final second = await GearConfiguration.load(folder);
       expect(second.dictionary.cameras.single.display, 'Custom Camera');
