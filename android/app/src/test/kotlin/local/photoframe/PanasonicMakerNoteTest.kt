@@ -27,6 +27,37 @@ class PanasonicMakerNoteTest {
             assertEquals("OLYMPUS M.25mm F1.8", data.inputStream().use { PanasonicMakerNote.lensModel(it) })
         }
     }
+    @Test fun skipsInvalidApp1AndStopsAfterValidLens() {
+        val invalid = fixture(true)
+        invalid[12 + 44] = 0 // Wrong MakerNote signature.
+        val valid = fixture(false)
+        val data = invalid.copyOf(invalid.size - 2) + valid.copyOfRange(2, valid.size)
+        assertEquals("OLYMPUS M.25mm F1.8", PanasonicMakerNote.lensModel(data))
+        data.inputStream().use {
+            assertEquals("OLYMPUS M.25mm F1.8", PanasonicMakerNote.lensModel(it))
+            assertEquals(2, it.available()) // EOI is still unread.
+        }
+    }
+    @Test fun neverSearchesImageDataForApp1() {
+        val jpeg = fixture(true)
+        val tail = jpeg.copyOfRange(2, jpeg.size)
+        val data = byteArrayOf(0xff.toByte(), 0xd8.toByte(), 0xff.toByte(), 0xda.toByte()) + tail
+        assertNull(PanasonicMakerNote.lensModel(data))
+        data.inputStream().use {
+            assertNull(PanasonicMakerNote.lensModel(it))
+            assertEquals(tail.size, it.available())
+        }
+    }
+    @Test fun lensTextStopsAtNulAndRejectsNonAsciiBeforeIt() {
+        val data = fixture(true)
+        val start = 12 + 76
+        byteArrayOf(32, 65, 32, 0, -1).copyInto(data, start)
+        assertEquals("A", PanasonicMakerNote.lensModel(data))
+        assertEquals("A", data.inputStream().use { PanasonicMakerNote.lensModel(it) })
+        data[start + 1] = -1
+        assertNull(PanasonicMakerNote.lensModel(data))
+        assertNull(data.inputStream().use { PanasonicMakerNote.lensModel(it) })
+    }
     @Test fun malformedAndTruncatedMetadataIsNeverReadOutsideBounds() {
         for (little in listOf(true,false)) {
             val data = fixture(little)

@@ -157,20 +157,21 @@ func normalizePhoto(_ data: Data) throws -> [String: Any] {
 // Panasonic MakerNote tag 0x0051 contains the recorded lens string.
 // https://exiftool.org/TagNames/Panasonic.html
 // Read only bounded JPEG APP1/TIFF metadata; never scan image pixels for text.
-func panasonicLensModel(_ data: Data) -> String? {
-  let bytes = [UInt8](data)
-  guard bytes.count >= 4, bytes[0] == 0xff, bytes[1] == 0xd8 else { return nil }
-  var cursor = 2
-  while cursor + 4 <= bytes.count {
+func panasonicLensModel(_ bytes: Data) -> String? {
+  // Read Data in place. A slice may have a nonzero startIndex.
+  var cursor = bytes.startIndex
+  guard bytes.count >= 4, bytes[cursor] == 0xff, bytes[cursor + 1] == 0xd8 else { return nil }
+  cursor += 2
+  while cursor + 4 <= bytes.endIndex {
     guard bytes[cursor] == 0xff else { return nil }
-    while cursor < bytes.count && bytes[cursor] == 0xff { cursor += 1 }
-    guard cursor < bytes.count else { return nil }
+    while cursor < bytes.endIndex && bytes[cursor] == 0xff { cursor += 1 }
+    guard cursor < bytes.endIndex else { return nil }
     let marker = bytes[cursor]; cursor += 1
     if marker == 0xda || marker == 0xd9 { return nil }
     if marker == 0x01 || (0xd0...0xd7).contains(marker) { continue }
-    guard cursor + 2 <= bytes.count else { return nil }
+    guard cursor + 2 <= bytes.endIndex else { return nil }
     let length = Int(bytes[cursor]) * 256 + Int(bytes[cursor + 1])
-    guard length >= 2, length <= bytes.count - cursor else { return nil }
+    guard length >= 2, length <= bytes.endIndex - cursor else { return nil }
     let start = cursor + 2, end = cursor + length
     cursor = end
     guard marker == 0xe1, end - start >= 14,
